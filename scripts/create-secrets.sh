@@ -39,6 +39,21 @@ if ! kubectl -n monitoring get secret alertmanager-slack >/dev/null 2>&1; then
   fi
 fi
 
+# PagerDuty Events API v2 integration key. Keep it in a local file, never in Git:
+#   ~/.config/gada/pagerduty-routing-key (override with PAGERDUTY_ROUTING_KEY_FILE)
+if ! kubectl -n monitoring get secret alertmanager-pagerduty >/dev/null 2>&1; then
+  routing_key_file="${PAGERDUTY_ROUTING_KEY_FILE:-$HOME/.config/gada/pagerduty-routing-key}"
+  if [ -s "$routing_key_file" ]; then
+    tr -d '\r\n' < "$routing_key_file" | kubectl -n monitoring create secret generic alertmanager-pagerduty \
+      --from-file=routing-key=/dev/stdin
+    echo "monitoring: created alertmanager-pagerduty"
+  else
+    echo "WARNING: no PagerDuty routing key at $routing_key_file; critical pages will not reach PagerDuty" >&2
+    kubectl -n monitoring create secret generic alertmanager-pagerduty \
+      --from-literal=routing-key=unconfigured
+  fi
+fi
+
 # Password for the synthetic monitor's customer account (same value in every environment).
 if ! kubectl -n monitoring get secret synthetic-monitor >/dev/null 2>&1; then
   kubectl -n monitoring create secret generic synthetic-monitor \

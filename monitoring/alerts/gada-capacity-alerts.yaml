@@ -29,3 +29,33 @@ spec:
           annotations:
             summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is on course to hit its memory limit within 4 hours"
             runbook: "Check the memory panel in Grafana for a leak; kubectl -n {{ $labels.namespace }} top pod; restart the pod if it keeps climbing, then look at the last release"
+        - alert: PrometheusVolumeLowSpace
+          expr: |
+            kubelet_volume_stats_available_bytes{namespace="monitoring", persistentvolumeclaim=~".*prometheus.*"}
+              / kubelet_volume_stats_capacity_bytes{namespace="monitoring", persistentvolumeclaim=~".*prometheus.*"} < 0.15
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus storage has less than 15% free space"
+            runbook: "Check Prometheus TSDB growth and the actual retained time range. Reduce scrape/cardinality or retention in Git if necessary; do not delete the PVC."
+        - alert: HostRootDiskLowSpace
+          expr: |
+            node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"} < 0.15
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The k3s host root filesystem has less than 15% free space"
+            runbook: "Inspect node filesystem usage and PVC consumers before changing retention or deleting data; the demo host disk must not be resized as part of this change."
+        - alert: HostRootDiskCritical
+          expr: |
+            node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"} < 0.08
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The k3s host root filesystem has less than 8% free space"
+            runbook: "Treat as urgent: identify the growing volume or workload, protect MongoDB and node stability, and reduce nonessential retention. Do not remove PVCs or database data blindly."
