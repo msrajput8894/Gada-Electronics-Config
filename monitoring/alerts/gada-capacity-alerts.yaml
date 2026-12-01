@@ -41,8 +41,8 @@ spec:
             runbook: "Check Prometheus TSDB growth and the actual retained time range. Reduce scrape/cardinality or retention in Git if necessary; do not delete the PVC."
         - alert: HostRootDiskLowSpace
           expr: |
-            node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs", readonly="0"}
-              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs", readonly="0"} < 0.15
+            node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"} < 0.15
           for: 10m
           labels:
             severity: warning
@@ -51,8 +51,8 @@ spec:
             runbook: "Inspect node filesystem usage and PVC consumers before changing retention or deleting data; the demo host disk must not be resized as part of this change."
         - alert: HostRootDiskCritical
           expr: |
-            node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs", readonly="0"}
-              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs", readonly="0"} < 0.08
+            node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs"} < 0.08
           for: 5m
           labels:
             severity: critical
