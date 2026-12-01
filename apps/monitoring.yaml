@@ -24,7 +24,15 @@ spec:
           enabled: false
         prometheus:
           prometheusSpec:
-            retention: 2d
+            retention: 35d
+            retentionSize: 18GB
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  accessModes: ["ReadWriteOnce"]
+                  resources:
+                    requests:
+                      storage: 20Gi
             # Select ServiceMonitors and rules from any namespace.
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
@@ -38,6 +46,7 @@ spec:
             # Mounted at /etc/alertmanager/secrets/alertmanager-slack/url
             secrets:
               - alertmanager-slack
+              - alertmanager-pagerduty
             resources:
               requests: { cpu: 10m, memory: 64Mi }
               limits: { memory: 128Mi }
@@ -57,6 +66,10 @@ spec:
                 - receiver: slack
                   matchers:
                     - severity =~ "warning|critical"
+                  continue: true
+                - receiver: pagerduty
+                  matchers:
+                    - severity = "critical"
             receivers:
               - name: "null"
               - name: slack
@@ -68,6 +81,18 @@ spec:
                       {{ range .Alerts }}*{{ .Annotations.summary }}*
                       {{ if .Annotations.runbook }}Runbook: {{ .Annotations.runbook }}{{ else if .Annotations.runbook_url }}Runbook: {{ .Annotations.runbook_url }}{{ end }}
                       {{ end }}
+              - name: pagerduty
+                pagerduty_configs:
+                  - routing_key_file: /etc/alertmanager/secrets/alertmanager-pagerduty/routing-key
+                    description: '{{ .CommonAnnotations.summary }}'
+                    severity: '{{ .CommonLabels.severity }}'
+                    component: '{{ .CommonLabels.namespace }}'
+                    group: '{{ .CommonLabels.alertname }}'
+                    send_resolved: true
+                    details:
+                      alertname: '{{ .CommonLabels.alertname }}'
+                      namespace: '{{ .CommonLabels.namespace }}'
+                      runbook: '{{ .CommonAnnotations.runbook }}'
             templates:
               - /etc/alertmanager/config/*.tmpl
         grafana:
