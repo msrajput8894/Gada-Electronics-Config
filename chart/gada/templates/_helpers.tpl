@@ -50,6 +50,10 @@ spec:
       env:
         - name: APP_VERSION
           value: {{ .Values.image.tag | quote }}
+        - name: OTEL_SERVICE_NAME
+          value: gada-electronics
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://otel-collector.monitoring.svc.cluster.local:4317
         - name: MONGO_PASSWORD
           valueFrom:
             secretKeyRef:
