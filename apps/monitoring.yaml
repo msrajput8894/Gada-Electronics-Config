@@ -46,7 +46,7 @@ spec:
             # Mounted at /etc/alertmanager/secrets/alertmanager-slack/url
             secrets:
               - alertmanager-slack
-              - alertmanager-pagerduty
+              - alertmanager-incidents-io
             resources:
               requests: { cpu: 10m, memory: 64Mi }
               limits: { memory: 128Mi }
@@ -67,7 +67,7 @@ spec:
                   matchers:
                     - severity =~ "warning|critical"
                   continue: true
-                - receiver: pagerduty
+                - receiver: incidents-io
                   matchers:
                     - severity = "critical"
             receivers:
@@ -81,18 +81,14 @@ spec:
                       {{ range .Alerts }}*{{ .Annotations.summary }}*
                       {{ if .Annotations.runbook }}Runbook: {{ .Annotations.runbook }}{{ else if .Annotations.runbook_url }}Runbook: {{ .Annotations.runbook_url }}{{ end }}
                       {{ end }}
-              - name: pagerduty
-                pagerduty_configs:
-                  - routing_key_file: /etc/alertmanager/secrets/alertmanager-pagerduty/routing-key
-                    description: '{{ .CommonAnnotations.summary }}'
-                    severity: '{{ .CommonLabels.severity }}'
-                    component: '{{ .CommonLabels.namespace }}'
-                    group: '{{ .CommonLabels.alertname }}'
+              - name: incidents-io
+                webhook_configs:
+                  - url_file: /etc/alertmanager/secrets/alertmanager-incidents-io/url
                     send_resolved: true
-                    details:
-                      alertname: '{{ .CommonLabels.alertname }}'
-                      namespace: '{{ .CommonLabels.namespace }}'
-                      runbook: '{{ .CommonAnnotations.runbook }}'
+                    http_config:
+                      authorization:
+                        type: Bearer
+                        credentials_file: /etc/alertmanager/secrets/alertmanager-incidents-io/token
             templates:
               - /etc/alertmanager/config/*.tmpl
         grafana:
