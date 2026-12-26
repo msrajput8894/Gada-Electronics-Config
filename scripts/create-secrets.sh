@@ -39,18 +39,23 @@ if ! kubectl -n monitoring get secret alertmanager-slack >/dev/null 2>&1; then
   fi
 fi
 
-# PagerDuty Events API v2 integration key. Keep it in a local file, never in Git:
-#   ~/.config/gada/pagerduty-routing-key (override with PAGERDUTY_ROUTING_KEY_FILE)
-if ! kubectl -n monitoring get secret alertmanager-pagerduty >/dev/null 2>&1; then
-  routing_key_file="${PAGERDUTY_ROUTING_KEY_FILE:-$HOME/.config/gada/pagerduty-routing-key}"
-  if [ -s "$routing_key_file" ]; then
-    tr -d '\r\n' < "$routing_key_file" | kubectl -n monitoring create secret generic alertmanager-pagerduty \
-      --from-file=routing-key=/dev/stdin
-    echo "monitoring: created alertmanager-pagerduty"
+# incident.io Prometheus Alertmanager source. Keep both values in local files, never in Git:
+#   ~/.config/gada/incidents-io-url
+#   ~/.config/gada/incidents-io-token
+# Overrides: INCIDENTS_IO_URL_FILE and INCIDENTS_IO_TOKEN_FILE
+if ! kubectl -n monitoring get secret alertmanager-incidents-io >/dev/null 2>&1; then
+  url_file="${INCIDENTS_IO_URL_FILE:-$HOME/.config/gada/incidents-io-url}"
+  token_file="${INCIDENTS_IO_TOKEN_FILE:-$HOME/.config/gada/incidents-io-token}"
+  if [ -s "$url_file" ] && [ -s "$token_file" ]; then
+    kubectl -n monitoring create secret generic alertmanager-incidents-io \
+      --from-file=url="$url_file" \
+      --from-file=token="$token_file"
+    echo "monitoring: created alertmanager-incidents-io"
   else
-    echo "WARNING: no PagerDuty routing key at $routing_key_file; critical pages will not reach PagerDuty" >&2
-    kubectl -n monitoring create secret generic alertmanager-pagerduty \
-      --from-literal=routing-key=unconfigured
+    echo "WARNING: incidents.io URL/token files are missing; critical pages will not reach incidents.io" >&2
+    kubectl -n monitoring create secret generic alertmanager-incidents-io \
+      --from-literal=url="http://localhost/unconfigured" \
+      --from-literal=token="unconfigured"
   fi
 fi
 

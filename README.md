@@ -14,15 +14,15 @@ Tempo uses a 2 GiB local PVC and retains blocks for 72 hours. This is a small, s
 
 Prometheus is configured for 35 days of retention on a 20 GiB PVC, with an 18 GB TSDB size ceiling. This is a capacity-limited demo setup on the existing 30 GiB host disk; it is not a guarantee of 30 days of queryable data. `PrometheusVolumeLowSpace` and the host-root disk alerts warn before storage pressure becomes critical. Check the actual oldest sample in Prometheus (`time() - prometheus_tsdb_lowest_timestamp_seconds`) before treating a 30-day SLO as measurable.
 
-Warnings and critical alerts continue to post to Slack. Critical alerts are also sent to PagerDuty; PagerDuty's own escalation policy should page the primary on-call first and escalate to the next responder if unacknowledged. Alertmanager sends both notifications without waiting for Slack acknowledgement.
+Warnings and critical alerts continue to post to Slack. Critical alerts are also sent to incidents.io; its alert source routes and escalation policy determine who is paged and how escalation occurs. Alertmanager sends both notifications without waiting for Slack acknowledgement.
 
-Create a PagerDuty service using an Events API v2 integration, then configure its escalation policy and on-call schedule in PagerDuty. Store the integration key locally at `~/.config/gada/pagerduty-routing-key` before running `scripts/create-secrets.sh`, or set `PAGERDUTY_ROUTING_KEY_FILE`. The key is stored in the `alertmanager-pagerduty` Kubernetes Secret and is not committed to Git. If the bootstrap script reports that the key is missing, update the Secret after placing the file:
+Create a **Prometheus Alertmanager** alert source in incidents.io. Copy the source URL and token into local files:
 
-```sh
-tr -d '\r\n' < "${PAGERDUTY_ROUTING_KEY_FILE:-$HOME/.config/gada/pagerduty-routing-key}" \
-  | kubectl -n monitoring create secret generic alertmanager-pagerduty \
-      --from-file=routing-key=/dev/stdin --dry-run=client -o yaml \
-  | kubectl apply -f -
+```text
+~/.config/gada/incidents-io-url
+~/.config/gada/incidents-io-token
 ```
 
-After updating the Secret, verify Alertmanager can read the mounted key and send a test critical alert before relying on paging. Restart the Alertmanager pods if the new key is not picked up.
+Then run `scripts/create-secrets.sh`. The script stores both values in the `alertmanager-incidents-io` Kubernetes Secret and does not commit them to Git. The URL and token files can also be selected with `INCIDENTS_IO_URL_FILE` and `INCIDENTS_IO_TOKEN_FILE`.
+
+After creating the Secret, configure an incidents.io team/service route and escalation policy, then fire a test critical alert through Alertmanager. Verify the alert appears in incidents.io and that on-call paging follows the configured escalation policy. Restart the Alertmanager pods if newly created Secret files are not picked up.
