@@ -9,7 +9,7 @@ data:
   gada-availability.json: |
     {
       "uid": "gada-availability",
-      "title": "Gada availability and health",
+      "title": "Gada / Service Health",
       "tags": [
         "gada",
         "availability"
@@ -531,68 +531,6 @@ data:
           }
         },
         {
-          "id": 9,
-          "type": "timeseries",
-          "title": "Pods available vs desired",
-          "description": "A gap between the lines means pods are down or starting.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 12,
-            "w": 8,
-            "h": 8
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "sum(kube_pod_status_ready{namespace=\"$namespace\",condition=\"true\",pod=~\"gada-app-.*\"})",
-              "legendFormat": "available",
-              "refId": "A",
-              "editorMode": "code"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "sum(kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"$namespace\",horizontalpodautoscaler=\"gada-app\"})",
-              "legendFormat": "desired",
-              "refId": "B",
-              "editorMode": "code"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "lineWidth": 2,
-                "fillOpacity": 12,
-                "showPoints": "never",
-                "stacking": {
-                  "mode": "none"
-                }
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        },
-        {
           "id": 10,
           "type": "timeseries",
           "title": "CPU usage per pod (cores)",
@@ -602,9 +540,9 @@ data:
             "uid": "prometheus"
           },
           "gridPos": {
-            "x": 8,
+            "x": 0,
             "y": 12,
-            "w": 8,
+            "w": 12,
             "h": 8
           },
           "targets": [
@@ -654,9 +592,9 @@ data:
             "uid": "prometheus"
           },
           "gridPos": {
-            "x": 16,
+            "x": 12,
             "y": 12,
-            "w": 8,
+            "w": 12,
             "h": 8
           },
           "targets": [
@@ -707,110 +645,6 @@ data:
           }
         },
         {
-          "id": 12,
-          "type": "timeseries",
-          "title": "Error log lines per second",
-          "description": "Rate of log lines containing error, exception or fatal.",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 20,
-            "w": 8,
-            "h": 7
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
-              "expr": "sum(rate({namespace=\"$namespace\"} |~ \"(?i)error|exception|fatal\" [1m]))",
-              "legendFormat": "error lines",
-              "refId": "A",
-              "editorMode": "code"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "lineWidth": 2,
-                "fillOpacity": 12,
-                "showPoints": "never",
-                "stacking": {
-                  "mode": "none"
-                }
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        },
-        {
-          "id": 13,
-          "type": "timeseries",
-          "title": "Pod restarts (10m)",
-          "description": "Restarts in the last 10 minutes.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "gridPos": {
-            "x": 8,
-            "y": 20,
-            "w": 8,
-            "h": 7
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=\"$namespace\"}[10m]))",
-              "legendFormat": "{{pod}}",
-              "refId": "A",
-              "editorMode": "code"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "lineWidth": 2,
-                "fillOpacity": 12,
-                "showPoints": "never",
-                "stacking": {
-                  "mode": "none"
-                }
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        },
-        {
           "id": 14,
           "type": "table",
           "title": "Firing alerts",
@@ -819,10 +653,10 @@ data:
             "uid": "prometheus"
           },
           "gridPos": {
-            "x": 16,
+            "x": 0,
             "y": 20,
-            "w": 8,
-            "h": 7
+            "w": 24,
+            "h": 8
           },
           "targets": [
             {
@@ -855,70 +689,6 @@ data:
             "overrides": []
           },
           "options": {}
-        },
-        {
-          "id": 15,
-          "type": "logs",
-          "title": "Errors and warnings (live)",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 27,
-            "w": 24,
-            "h": 8
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
-              "expr": "{namespace=\"$namespace\"} |~ \"(?i)error|warn|exception|fatal\"",
-              "refId": "A",
-              "queryType": "range"
-            }
-          ],
-          "options": {
-            "showTime": true,
-            "wrapLogMessage": true,
-            "sortOrder": "Descending",
-            "enableLogDetails": true
-          }
-        },
-        {
-          "id": 16,
-          "type": "logs",
-          "title": "All app logs",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 35,
-            "w": 24,
-            "h": 10
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
-              "expr": "{namespace=\"$namespace\", app=\"gada-app\"}",
-              "refId": "A",
-              "queryType": "range"
-            }
-          ],
-          "options": {
-            "showTime": true,
-            "wrapLogMessage": true,
-            "sortOrder": "Descending",
-            "enableLogDetails": true
-          }
         }
       ]
     }

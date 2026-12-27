@@ -1,0 +1,220 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gada-error-triage-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  gada-error-triage.json: |
+    {
+      "uid": "gada-error-triage",
+      "title": "Gada / Error Triage",
+      "tags": ["gada", "errors", "logs", "operations"],
+      "timezone": "browser",
+      "refresh": "30s",
+      "schemaVersion": 39,
+      "version": 1,
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "graphTooltip": 1,
+      "editable": true,
+      "templating": {
+        "list": [
+          {
+            "name": "namespace",
+            "label": "Environment",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "query": {
+              "query": "label_values(kube_pod_container_info{pod=~\"gada-app-.*\"}, namespace)",
+              "refId": "namespace"
+            },
+            "definition": "label_values(kube_pod_container_info{pod=~\"gada-app-.*\"}, namespace)",
+            "refresh": 2,
+            "sort": 1,
+            "includeAll": true,
+            "allValue": ".*",
+            "current": {
+              "text": "gada-prod",
+              "value": "gada-prod"
+            }
+          },
+          {
+            "name": "pod",
+            "label": "Pod",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "query": {
+              "query": "label_values(kube_pod_info{namespace=~\"$namespace\",pod=~\"gada-app-.*\"}, pod)",
+              "refId": "pod"
+            },
+            "definition": "label_values(kube_pod_info{namespace=~\"$namespace\",pod=~\"gada-app-.*\"}, pod)",
+            "refresh": 2,
+            "sort": 1,
+            "includeAll": true,
+            "allValue": ".*",
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            }
+          }
+        ]
+      },
+      "annotations": {
+        "list": []
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Application error logs",
+          "description": "Matching error, exception, fatal, or panic log lines in the selected time range.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "expr": "sum(count_over_time({namespace=~\"$namespace\",app=\"gada-app\",pod=~\"$pod\"} |~ \"(?i)(error|exception|fatal|panic)\" [$__range])) or vector(0)",
+              "refId": "A",
+              "queryType": "instant"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 10
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "reduceOptions": {
+              "calcs": ["lastNotNull"]
+            },
+            "textMode": "value"
+          }
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Error log events by pod",
+          "description": "Count of matching app error logs in each five-minute interval.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 18,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "sum by (pod) (count_over_time({namespace=~\"$namespace\",app=\"gada-app\",pod=~\"$pod\"} |~ \"(?i)(error|exception|fatal|panic)\" [5m]))",
+              "legendFormat": "{{pod}}",
+              "refId": "A",
+              "queryType": "range"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "type": "table",
+          "title": "Error events",
+          "description": "Raw matching log events from app pods, newest first. Includes timestamp, pod, labels, and the complete log line for investigation.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 8,
+            "w": 24,
+            "h": 14
+          },
+          "targets": [
+            {
+              "expr": "{namespace=~\"$namespace\",app=\"gada-app\",pod=~\"$pod\"} |~ \"(?i)(error|exception|fatal|panic)\"",
+              "refId": "A",
+              "queryType": "range"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "displayMode": "auto",
+                "inspect": true
+              },
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "md",
+            "sortBy": [
+              {
+                "displayName": "Time",
+                "desc": true
+              }
+            ],
+            "footer": {
+              "show": false
+            }
+          }
+        }
+      ]
+    }

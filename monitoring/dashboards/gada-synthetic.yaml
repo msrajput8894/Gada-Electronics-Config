@@ -9,10 +9,9 @@ data:
   gada-synthetic.json: |
     {
       "uid": "gada-synthetic",
-      "title": "Gada synthetic availability",
+      "title": "Gada / Synthetic Journeys",
       "tags": [
         "gada",
-        "availability",
         "synthetic"
       ],
       "timezone": "browser",
