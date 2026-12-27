@@ -50,7 +50,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: proxy
-          image: ghcr.io/msrajput8894/gada-incident-triage-egress-proxy@sha256:6a405a839137d95d30fb78a3a68d3d766f214cdb413643f7e2fbfb4da7548998
+          image: ghcr.io/msrajput8894/gada-incident-triage-egress-proxy@sha256:f6583c8eef022d87dfd27c80ff2ecc6eca2c0c132f86595fdc5a7009771717ec
           imagePullPolicy: IfNotPresent
           ports:
             - name: proxy
@@ -121,7 +121,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: triage
-          image: ghcr.io/msrajput8894/gada-incident-triage@sha256:eeef47c55ca1bcd0b2a84e3d7ded9479444f0647d9565eae16edcbee26fbefc1
+          image: ghcr.io/msrajput8894/gada-incident-triage@sha256:3aed5de2ecbd78782a1eb8de947e4926a2d7d5ae86e8c73af54183a9e2eca10e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
